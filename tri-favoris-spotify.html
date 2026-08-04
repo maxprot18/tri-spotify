@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12101B">
+<title>Tri des favoris</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#12101B;
+  --surface:#1D1A2B;
+  --surface-2:#272338;
+  --line:rgba(255,255,255,.10);
+  --text:#F2EFF7;
+  --muted:#9B93B4;
+  --keep:#2EE6A8;
+  --drop:#FF3D68;
+  --gold:#F5B841;
+  --hue-a:#12101B;
+  --hue-b:#12101B;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;
+  --body:"Instrument Sans",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;background:var(--ink);color:var(--text);font-family:var(--body);
+  overflow:hidden;overscroll-behavior:none;
+}
+/* la couleur de la pochette teinte tout l'écran : c'est la signature de l'appli */
+#wash{
+  position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--hue-a) 0%, transparent 62%),
+    radial-gradient(120% 90% at 50% 100%, var(--hue-b) 0%, transparent 58%),
+    var(--ink);
+  transition:background 900ms cubic-bezier(.22,.61,.36,1);
+}
+#wash::after{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(90% 60% at 50% 45%, transparent 30%, rgba(9,8,14,.72) 100%);
+}
+.app{position:relative;z-index:1;height:100dvh;display:flex;flex-direction:column}
+.screen{display:none;flex:1;min-height:0;flex-direction:column}
+.screen.on{display:flex}
+
+/* ---------- écrans de configuration ---------- */
+.pane{
+  flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:max(28px,env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;justify-content:center;gap:20px;
+}
+.pane.top{justify-content:flex-start}
+h1{
+  font-family:var(--display);font-weight:800;font-size:clamp(30px,9vw,42px);
+  line-height:.95;letter-spacing:-.035em;margin:0;
+}
+h1 em{font-style:normal;color:var(--gold)}
+h2{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:-.02em;margin:0}
+p{margin:0;color:var(--muted);font-size:15px;line-height:1.55}
+.eyebrow{
+  font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--gold);
+}
+label{display:block;font-size:13px;font-weight:600;margin:0 0 7px;color:var(--text)}
+input[type=text]{
+  width:100%;padding:14px 15px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface);color:var(--text);font-family:var(--mono);font-size:14px;
+}
+input[type=text]:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:transparent}
+.copyrow{display:flex;gap:8px;align-items:stretch}
+.copyrow code{
+  flex:1;min-width:0;padding:13px 14px;border-radius:12px;background:var(--surface);
+  border:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--gold);
+  overflow-x:auto;white-space:nowrap;display:block;
+}
+button{font-family:var(--body);cursor:pointer;border:0;background:none;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{
+  display:block;width:100%;padding:16px;border-radius:14px;background:var(--text);color:var(--ink);
+  font-weight:600;font-size:16px;letter-spacing:-.01em;transition:transform .12s,opacity .12s;
+}
+.btn:active{transform:scale(.985)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.small{padding:11px 14px;font-size:14px;width:auto}
+.steps{counter-reset:s;display:flex;flex-direction:column;gap:14px;margin:0;padding:0;list-style:none}
+.steps li{
+  position:relative;padding-left:34px;font-size:14px;line-height:1.5;color:var(--muted);
+}
+.steps li::before{
+  counter-increment:s;content:counter(s);position:absolute;left:0;top:-1px;
+  width:23px;height:23px;border-radius:7px;background:var(--surface-2);color:var(--gold);
+  font-family:var(--mono);font-size:11px;font-weight:700;display:grid;place-items:center;
+}
+.steps b{color:var(--text);font-weight:600}
+.card-box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.choice{
+  width:100%;text-align:left;padding:15px 16px;border-radius:13px;background:var(--surface);
+  border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;
+}
+.choice:active{background:var(--surface-2)}
+.choice strong{font-weight:600;font-size:15px}
+.choice span{font-size:12.5px;color:var(--muted);display:block;margin-top:3px;font-weight:400}
+.choice .chev{color:var(--gold);font-family:var(--mono);font-size:15px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.note{font-size:12.5px;color:var(--muted);line-height:1.5}
+.note b{color:var(--text);font-weight:600}
+a{color:var(--gold)}
+
+/* ---------- barre de progression ---------- */
+.topbar{
+  display:flex;align-items:center;gap:12px;
+  padding:max(14px,env(safe-area-inset-top)) 18px 10px;
+}
+.count{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.count b{color:var(--text)}
+.bar{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.11);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .35s ease}
+.iconbtn{
+  width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+  background:rgba(255,255,255,.07);font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text);flex:none;
+}
+.iconbtn:active{background:rgba(255,255,255,.15)}
+
+/* ---------- pile de cartes ---------- */
+.deck{flex:1;min-height:0;position:relative;margin:4px 18px 0}
+.card{
+  position:absolute;inset:0;border-radius:22px;overflow:hidden;
+  background:var(--surface);border:1px solid var(--line);
+  display:flex;flex-direction:column;
+  box-shadow:0 24px 60px -18px rgba(0,0,0,.75);
+  will-change:transform;touch-action:none;
+}
+.card.behind{transform:scale(.94) translateY(14px);opacity:.55;pointer-events:none}
+.art{flex:1;min-height:0;position:relative;background:var(--surface-2)}
+.art img{width:100%;height:100%;object-fit:cover;display:block}
+.meta{
+  position:absolute;left:0;right:0;bottom:0;padding:56px 20px 20px;
+  background:linear-gradient(to top,rgba(8,7,12,.94) 18%,rgba(8,7,12,.72) 55%,transparent);
+}
+.title{
+  font-family:var(--display);font-weight:700;font-size:clamp(22px,6.4vw,30px);
+  line-height:1.05;letter-spacing:-.03em;margin:0 0 6px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.artist{font-size:15px;color:#D8D2E6;margin:0 0 10px;font-weight:500;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;color:var(--muted);text-transform:uppercase}
+.tags span{background:rgba(255,255,255,.09);padding:5px 9px;border-radius:6px}
+.stamp{
+  position:absolute;top:26px;font-family:var(--display);font-weight:800;font-size:26px;
+  letter-spacing:.02em;padding:9px 16px;border-radius:11px;border:3px solid;opacity:0;
+  transform:rotate(-9deg);pointer-events:none;
+}
+.stamp.keep{right:22px;color:var(--keep);border-color:var(--keep);transform:rotate(9deg)}
+.stamp.drop{left:22px;color:var(--drop);border-color:var(--drop)}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:var(--muted)}
+
+/* ---------- commandes ---------- */
+.controls{
+  display:flex;align-items:center;justify-content:center;gap:16px;
+  padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+}
+.act{
+  width:66px;height:66px;border-radius:50%;display:grid;place-items:center;
+  border:2px solid var(--line);background:var(--surface);transition:transform .12s;
+}
+.act:active{transform:scale(.9)}
+.act svg{width:27px;height:27px}
+.act.drop{border-color:rgba(255,61,104,.5);color:var(--drop)}
+.act.keep{border-color:rgba(46,230,168,.5);color:var(--keep)}
+.act.mini{width:48px;height:48px;color:var(--muted)}
+.act.mini svg{width:20px;height:20px}
+.act[disabled]{opacity:.3;pointer-events:none}
+
+/* ---------- divers ---------- */
+.toast{
+  position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--surface-2);border:1px solid var(--line);color:var(--text);
+  padding:10px 16px;border-radius:11px;font-size:13.5px;z-index:50;
+  opacity:0;pointer-events:none;transition:opacity .25s;max-width:88vw;text-align:center;
+}
+.toast.on{opacity:1}
+.spin{
+  width:26px;height:26px;border-radius:50%;border:2.5px solid rgba(255,255,255,.15);
+  border-top-color:var(--gold);animation:sp .8s linear infinite;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bignum{font-family:var(--display);font-weight:800;font-size:64px;line-height:1;letter-spacing:-.04em}
+.bignum.keep{color:var(--keep)}.bignum.drop{color:var(--drop)}
+.tally{display:flex;gap:14px}
+.tally>div{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+.tally small{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+#errbar{
+  position:fixed;top:0;left:0;right:0;z-index:99;background:#FF3D68;color:#fff;
+  padding:12px 14px;font-family:var(--mono);font-size:11.5px;line-height:1.45;
+  display:none;white-space:pre-wrap;word-break:break-word;max-height:42vh;overflow:auto;
+}
+.vtag{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--muted);text-align:center;opacity:.6;padding:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="errbar"></div>
+<script>
+window.addEventListener('error', function(e){
+  var b = document.getElementById('errbar');
+  if(!b) return;
+  b.style.display = 'block';
+  b.textContent = 'ERREUR : ' + (e.message || 'inconnue') + '\nligne ' + (e.lineno || '?');
+});
+</script>
+<div id="wash"></div>
+<div class="app">
+
+<!-- 1. CONFIGURATION -->
+<section class="screen on" id="s-setup">
+  <div class="pane top">
+    <div>
+      <div class="eyebrow">Titres likés Spotify</div>
+      <h1>Fais le <em>tri</em><br>en swipant.</h1>
+    </div>
+    <p>Un extrait joue sur ton téléphone, tu glisses à droite pour garder, à gauche pour retirer des favoris. La suppression est immédiate côté Spotify, avec un bouton pour annuler le dernier choix.</p>
+
+    <div class="card-box">
+      <h2>Créer ton accès Spotify</h2>
+      <ol class="steps">
+        <li>Ouvre <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> et clique sur <b>Create app</b>.</li>
+        <li>Nom et description : ce que tu veux. Coche <b>Web API</b>.</li>
+        <li>Dans <b>Redirect URIs</b>, colle exactement cette adresse :</li>
+      </ol>
+      <div class="copyrow">
+        <code id="redirect-uri">…</code>
+        <button class="btn small" id="copy-uri">Copier</button>
+      </div>
+      <ol class="steps" start="4" style="counter-reset:s 3">
+        <li>Enregistre, puis ouvre <b>Settings</b> et copie le <b>Client ID</b>.</li>
+      </ol>
+      <div>
+        <label for="cid">Client ID</label>
+        <input type="text" id="cid" placeholder="ex. 4f8c1a2b9d3e4f5a6b7c8d9e0f1a2b3c" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <button class="btn" id="go-auth">Se connecter à Spotify</button>
+      <p class="note">Ton Client ID reste sur ce téléphone. Aucun serveur intermédiaire : la page parle directement à l'API Spotify.</p>
+      <button class="btn ghost" id="diag">Tester la connexion aux serveurs</button>
+      <div class="vtag" id="vtag">script non chargé</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. CHARGEMENT -->
+<section class="screen" id="s-load">
+  <div class="pane">
+    <div class="spin"></div>
+    <h2 id="load-title">Récupération de tes favoris</h2>
+    <p id="load-sub">Un instant.</p>
+    <div class="bar"><i id="load-bar"></i></div>
+  </div>
+</section>
+
+<!-- 3. ORDRE DE PASSAGE -->
+<section class="screen" id="s-order">
+  <div class="pane">
+    <div class="eyebrow"><span id="lib-count">0</span> titres likés</div>
+    <h1>Par où on<br>commence ?</h1>
+    <div class="stack">
+      <button class="choice" data-order="old"><span><strong>Les plus anciens</strong><span>Les likes oubliés depuis des années</span></span><span class="chev">→</span></button>
+      <button class="choice" data-order="new"><span><strong>Les plus récents</strong><span>Les ajouts des dernières semaines</span></span><span class="chev">→</span></button>
+      <button class="choice" data-order="shuffle"><span><strong>Au hasard</strong><span>Tout mélangé, toutes époques</span></span><span class="chev">→</span></button>
+    </div>
+    <div id="resume-box" style="display:none">
+      <button class="btn ghost" id="resume">Reprendre où j'en étais (<span id="resume-n">0</span> déjà triés)</button>
+    </div>
+  </div>
+</section>
+
+<!-- 4. SOURCE AUDIO -->
+<section class="screen" id="s-audio">
+  <div class="pane">
+    <div class="eyebrow">Son</div>
+    <h1>Où ça doit<br>jouer ?</h1>
+    <div class="stack" id="device-list"></div>
+    <button class="btn ghost" id="refresh-dev">Rechercher à nouveau</button>
+    <div class="card-box">
+      <h2>Pas d'appareil ?</h2>
+      <p class="note">Ouvre l'application Spotify, lance n'importe quel morceau puis mets en pause, et reviens ici. Ton téléphone apparaîtra dans la liste. Le pilotage à distance demande un compte <b>Premium</b>.</p>
+      <button class="btn ghost" id="use-itunes">Utiliser des extraits de 30 s à la place</button>
+      <p class="note">Extraits fournis par le catalogue Apple, sans Premium. La correspondance peut être approximative sur les remixes et les featurings.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. SWIPE -->
+<section class="screen" id="s-swipe">
+  <div class="topbar">
+    <div class="count"><b id="c-done">0</b> / <span id="c-total">0</span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <button class="iconbtn" id="btn-forward" title="Avancer de 30 secondes">»</button>
+    <button class="iconbtn" id="btn-quit" title="Terminer">✕</button>
+  </div>
+  <div class="deck" id="deck">
+    <div class="empty" id="deck-empty" style="display:none"><p>Plus rien à trier.</p></div>
+  </div>
+  <div class="controls">
+    <button class="act mini" id="btn-undo" title="Annuler le dernier choix" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M3.5 13a9 9 0 1 0 2.3-6.4L3 9"/></svg>
+    </button>
+    <button class="act drop" id="btn-drop" title="Retirer des favoris">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <button class="act keep" id="btn-keep" title="Garder">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.7-9.6-9.2C.8 8.3 2.6 4.8 6 4.1c2.2-.5 4.4.5 6 2.5 1.6-2 3.8-3 6-2.5 3.4.7 5.2 4.2 3.6 7.7C19.5 16.3 12 21 12 21z"/></svg>
+    </button>
+    <button class="act mini" id="btn-skip" title="Décider plus tard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7z"/><path d="M19 5v14"/></svg>
+    </button>
+  </div>
+</section>
+
+<!-- 6. BILAN -->
+<section class="screen" id="s-done">
+  <div class="pane">
+    <div class="eyebrow">Session terminée</div>
+    <h1>C'est plus<br>léger.</h1>
+    <div class="tally">
+      <div><div class="bignum keep" id="t-keep">0</div><small>gardés</small></div>
+      <div><div class="bignum drop" id="t-drop">0</div><small>retirés</small></div>
+    </div>
+    <div class="stack">
+      <button class="btn" id="again">Continuer le tri</button>
+      <button class="btn ghost" id="export">Copier la liste des titres retirés</button>
+      <button class="btn ghost" id="logout">Se déconnecter</button>
+    </div>
+    <p class="note">Un titre retiré par erreur ? La liste copiée contient artiste et titre, tu peux les relancer dans la recherche Spotify.</p>
+  </div>
+</section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Stockage tolérant (certains contextes bloquent localStorage)
+   ============================================================ */
+const mem = {};
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return k in mem ? mem[k] : null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){ mem[k]=v; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){ delete mem[k]; } }
+};
+
+const $ = s => document.querySelector(s);
+const REDIRECT = location.origin + location.pathname;
+const SCOPES = 'user-library-read user-library-modify user-read-playback-state user-modify-playback-state';
+const AUTH = 'https://accounts.spotify.com/authorize';
+const TOKEN = 'https://accounts.spotify.com/api/token';
+
+const S = {
+  clientId: store.get('sw_cid') || '',
+  token: null, refresh: null, expires: 0,
+  tracks: [], queue: [], idx: 0,
+  deviceId: null, deviceName: '', mode: 'connect',
+  history: [], kept: 0, dropped: 0, removedLog: [],
+  audio: null, busy: false
+};
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  $(id).classList.add('on');
+}
+let toastTimer;
+function toast(msg, ms = 2600){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('on'), ms);
+}
+
+/* ============================================================
+   Authentification PKCE
+   ============================================================ */
+function randStr(n){
+  const c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+  return Array.from(crypto.getRandomValues(new Uint8Array(n)), b => c[b % c.length]).join('');
+}
+async function challenge(v){
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v));
+  return btoa(String.fromCharCode(...new Uint8Array(d))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function login(){
+  const verifier = randStr(96);
+  store.set('sw_verifier', verifier);
+  try { sessionStorage.setItem('sw_verifier', verifier); } catch(e){}
+  store.set('sw_cid', S.clientId);
+  const p = new URLSearchParams({
+    client_id: S.clientId, response_type: 'code', redirect_uri: REDIRECT,
+    scope: SCOPES, code_challenge_method: 'S256', code_challenge: await challenge(verifier)
+  });
+  location.href = AUTH + '?' + p;
+}
+async function exchange(code){
+  const verifier = store.get('sw_verifier') || sessionStorage.getItem('sw_verifier');
+  if(!verifier){
+    throw new Error("La cle de securite a disparu entre le depart et le retour.\n\n"
+      + "Cela arrive quand Spotify renvoie la page dans un autre navigateur que celui du depart.\n\n"
+      + "A faire : Parametres Android > Applications > Spotify > Ouvrir par defaut > desactiver "
+      + "\"Ouvrir les liens compatibles\", puis recommencer depuis Chrome.");
+  }
+  if(!S.clientId) throw new Error("Client ID introuvable au retour de Spotify.");
+  const r = await fetch(TOKEN, {
+    method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({
+      client_id: S.clientId, grant_type:'authorization_code', code,
+      redirect_uri: REDIRECT, code_verifier: verifier
+    })
+  });
+  const raw = await r.text();
+  if(!r.ok){
+    let d = {};
+    try { d = JSON.parse(raw); } catch(e){}
+    throw new Error("Spotify a refuse (HTTP " + r.status + ")\n\n"
+      + "code : " + (d.error || "?") + "\n"
+      + "detail : " + (d.error_description || raw.slice(0,200)) + "\n\n"
+      + "redirect_uri envoye :\n" + REDIRECT + "\n"
+      + "client_id : " + S.clientId);
+  }
+  saveToken(JSON.parse(raw));
+}
+function saveToken(d){
+  S.token = d.access_token;
+  if(d.refresh_token) S.refresh = d.refresh_token;
+  S.expires = Date.now() + (d.expires_in - 60) * 1000;
+  store.set('sw_tok', JSON.stringify({t:S.token, r:S.refresh, e:S.expires}));
+}
+async function ensureToken(){
+  if(S.token && Date.now() < S.expires) return true;
+  if(!S.refresh) return false;
+  const r = await fetch(TOKEN, {
+    method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({client_id:S.clientId, grant_type:'refresh_token', refresh_token:S.refresh})
+  });
+  if(!r.ok){ return false; }
+  saveToken(await r.json());
+  return true;
+}
+function logout(){
+  ['sw_tok','sw_queue','sw_idx','sw_verifier'].forEach(store.del);
+  location.href = REDIRECT;
+}
+
+/* ============================================================
+   Appels API
+   ============================================================ */
+async function api(path, opts = {}, retry = true){
+  if(!await ensureToken()){ toast('Session expirée, reconnecte-toi.'); show('#s-setup'); throw new Error('auth'); }
+  const r = await fetch('https://api.spotify.com/v1' + path, {
+    ...opts,
+    headers: {Authorization:'Bearer ' + S.token, 'Content-Type':'application/json', ...(opts.headers||{})}
+  });
+  if(r.status === 429 && retry){
+    const wait = (parseInt(r.headers.get('Retry-After') || '2', 10) + 1) * 1000;
+    toast('Spotify demande une pause de ' + Math.round(wait/1000) + ' s.');
+    await new Promise(res => setTimeout(res, wait));
+    return api(path, opts, false);
+  }
+  if(r.status === 401 && retry){ S.expires = 0; return api(path, opts, false); }
+  if(r.status === 204) return null;
+  if(!r.ok){ const e = new Error('api'); e.status = r.status; e.body = await r.text().catch(()=> ''); throw e; }
+  return r.json().catch(()=> null);
+}
+
+async function loadLibrary(){
+  show('#s-load');
+  let url = '/me/tracks?limit=50', all = [], total = 0;
+  while(url){
+    const d = await api(url);
+    total = d.total;
+    for(const it of d.items){
+      if(!it.track || !it.track.id) continue;
+      const t = it.track;
+      all.push({
+        id: t.id, uri: t.uri, name: t.name,
+        artists: t.artists.map(a => a.name).join(', '),
+        album: t.album?.name || '',
+        year: (t.album?.release_date || '').slice(0,4),
+        img: t.album?.images?.[0]?.url || '',
+        dur: t.duration_ms, added: it.added_at
+      });
+    }
+    $('#load-bar').style.width = Math.round(all.length / Math.max(total,1) * 100) + '%';
+    $('#load-sub').textContent = all.length + ' sur ' + total;
+    url = d.next ? d.next.replace('https://api.spotify.com/v1','') : null;
+  }
+  S.tracks = all;
+  $('#lib-count').textContent = all.length;
+  const savedIdx = parseInt(store.get('sw_idx') || '0', 10);
+  if(savedIdx > 0 && store.get('sw_queue')){
+    $('#resume-box').style.display = 'block';
+    $('#resume-n').textContent = savedIdx;
+  }
+  show('#s-order');
+}
+
+/* ============================================================
+   Lecture
+   ============================================================ */
+function hookPos(dur){ return Math.min(Math.floor(dur * 0.32), 55000); }
+
+async function loadDevices(){
+  const list = $('#device-list');
+  list.innerHTML = '<p class="note">Recherche des appareils…</p>';
+  try{
+    const d = await api('/me/player/devices');
+    const devs = (d && d.devices) || [];
+    if(!devs.length){ list.innerHTML = '<p class="note">Aucun appareil Spotify actif pour l\'instant.</p>'; return; }
+    list.innerHTML = '';
+    devs.forEach(dev => {
+      const b = document.createElement('button');
+      b.className = 'choice';
+      b.innerHTML = '<span><strong></strong><span></span></span><span class="chev">→</span>';
+      b.querySelector('strong').textContent = dev.name;
+      b.querySelector('span span').textContent = dev.type + (dev.is_active ? ' · actif' : '');
+      b.onclick = () => { S.deviceId = dev.id; S.deviceName = dev.name; S.mode = 'connect'; startSwiping(); };
+      list.appendChild(b);
+    });
+  }catch(e){ list.innerHTML = '<p class="note">Impossible de lister les appareils.</p>'; }
+}
+
+async function playConnect(track){
+  try{
+    await api('/me/player/play?device_id=' + S.deviceId, {
+      method:'PUT',
+      body: JSON.stringify({uris:[track.uri], position_ms: hookPos(track.dur)})
+    });
+  }catch(e){
+    if(e.status === 403) toast('Le pilotage à distance demande Spotify Premium.', 4000);
+    else if(e.status === 404){ toast('Appareil introuvable. Relance Spotify.', 4000); show('#s-audio'); loadDevices(); }
+    else toast('Lecture impossible pour ce titre.');
+  }
+}
+
+/* extraits Apple, récupérés en JSONP pour contourner les restrictions du navigateur */
+let jsonpN = 0;
+function itunesSearch(term){
+  return new Promise(resolve => {
+    const cb = 'itcb' + (++jsonpN);
+    const sc = document.createElement('script');
+    const done = v => { delete window[cb]; sc.remove(); resolve(v); };
+    window[cb] = data => done(data?.results?.[0]?.previewUrl || null);
+    sc.src = 'https://itunes.apple.com/search?term=' + encodeURIComponent(term) +
+             '&entity=song&limit=1&callback=' + cb;
+    sc.onerror = () => done(null);
+    setTimeout(() => { if(window[cb]) done(null); }, 6000);
+    document.head.appendChild(sc);
+  });
+}
+async function playPreview(track){
+  const url = await itunesSearch(track.artists.split(',')[0] + ' ' + track.name);
+  if(!url){ toast('Pas d\'extrait trouvé pour ce titre.'); return; }
+  S.audio.src = url;
+  S.audio.currentTime = 0;
+  S.audio.play().catch(()=> toast('Touche l\'écran pour autoriser le son.'));
+}
+function playCurrent(){
+  const t = S.queue[S.idx];
+  if(!t) return;
+  if(S.mode === 'connect') playConnect(t); else playPreview(t);
+}
+async function pausePlayback(){
+  if(S.mode === 'connect'){ try{ await api('/me/player/pause', {method:'PUT'}); }catch(e){} }
+  else if(S.audio) S.audio.pause();
+}
+async function jumpForward(){
+  const t = S.queue[S.idx]; if(!t) return;
+  if(S.mode === 'connect'){
+    try{
+      const st = await api('/me/player');
+      const pos = (st?.progress_ms || hookPos(t.dur)) + 30000;
+      await api('/me/player/seek?position_ms=' + Math.min(pos, t.dur - 5000), {method:'PUT'});
+    }catch(e){ toast('Impossible d\'avancer.'); }
+  } else if(S.audio){ S.audio.currentTime = Math.min(S.audio.currentTime + 10, (S.audio.duration||30) - 1); }
+}
+
+/* ============================================================
+   Teinte tirée de la pochette
+   ============================================================ */
+function tint(url){
+  if(!url) return;
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try{
+      const c = document.createElement('canvas'); c.width = c.height = 24;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+      const d = x.getImageData(0, 0, 24, 24).data;
+      const top = {r:0,g:0,b:0,n:0}, bot = {r:0,g:0,b:0,n:0};
+      for(let i = 0; i < d.length; i += 4){
+        const px = (i / 4) % 24, py = Math.floor((i / 4) / 24);
+        const tgt = py < 12 ? top : bot;
+        tgt.r += d[i]; tgt.g += d[i+1]; tgt.b += d[i+2]; tgt.n++;
+      }
+      const mk = o => {
+        let r = o.r/o.n, g = o.g/o.n, b = o.b/o.n;
+        const max = Math.max(r,g,b) || 1, boost = Math.min(190 / max, 1.9);
+        return `rgb(${Math.round(r*boost*.62)},${Math.round(g*boost*.62)},${Math.round(b*boost*.62)})`;
+      };
+      document.documentElement.style.setProperty('--hue-a', mk(top));
+      document.documentElement.style.setProperty('--hue-b', mk(bot));
+    }catch(e){}
+  };
+  img.src = url;
+}
+
+/* ============================================================
+   Pile de cartes
+   ============================================================ */
+function cardHTML(t){
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="art">
+      ${t.img ? `<img src="${t.img}" alt="">` : ''}
+      <div class="stamp keep">GARDER</div>
+      <div class="stamp drop">RETIRER</div>
+      <div class="meta">
+        <h3 class="title"></h3>
+        <p class="artist"></p>
+        <div class="tags"></div>
+      </div>
+    </div>`;
+  el.querySelector('.title').textContent = t.name;
+  el.querySelector('.artist').textContent = t.artists;
+  const tags = el.querySelector('.tags');
+  const mins = Math.floor(t.dur/60000) + ':' + String(Math.floor(t.dur%60000/1000)).padStart(2,'0');
+  [t.year, 'liké ' + (t.added||'').slice(0,7), mins].filter(Boolean).forEach(txt => {
+    const s = document.createElement('span'); s.textContent = txt; tags.appendChild(s);
+  });
+  return el;
+}
+
+function renderDeck(){
+  const deck = $('#deck');
+  deck.querySelectorAll('.card').forEach(c => c.remove());
+  const cur = S.queue[S.idx], nxt = S.queue[S.idx + 1];
+  $('#deck-empty').style.display = cur ? 'none' : 'grid';
+  if(nxt){ const b = cardHTML(nxt); b.classList.add('behind'); deck.appendChild(b); }
+  if(cur){
+    const c = cardHTML(cur);
+    deck.appendChild(c);
+    bindSwipe(c);
+    tint(cur.img);
+    playCurrent();
+  } else { finish(); }
+  const total = S.queue.length;
+  $('#c-done').textContent = S.idx;
+  $('#c-total').textContent = total;
+  $('#prog').style.width = (S.idx / Math.max(total,1) * 100) + '%';
+  $('#btn-undo').disabled = S.history.length === 0;
+  store.set('sw_idx', String(S.idx));
+}
+
+function bindSwipe(card){
+  let x0 = 0, y0 = 0, dx = 0, dy = 0, active = false, pid = null;
+  const T = Math.min(window.innerWidth * 0.28, 130);
+  const keep = card.querySelector('.stamp.keep'), drop = card.querySelector('.stamp.drop');
+
+  card.addEventListener('pointerdown', e => {
+    if(S.busy) return;
+    active = true; pid = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+    card.setPointerCapture(pid); card.style.transition = 'none';
+  });
+  card.addEventListener('pointermove', e => {
+    if(!active || e.pointerId !== pid) return;
+    dx = e.clientX - x0; dy = e.clientY - y0;
+    card.style.transform = `translate(${dx}px, ${dy*0.25}px) rotate(${dx/22}deg)`;
+    const r = Math.min(Math.abs(dx) / T, 1);
+    keep.style.opacity = dx > 0 ? r : 0;
+    drop.style.opacity = dx < 0 ? r : 0;
+  });
+  const release = e => {
+    if(!active || (e && e.pointerId !== pid)) return;
+    active = false;
+    card.style.transition = 'transform .32s cubic-bezier(.22,.61,.36,1), opacity .32s';
+    if(Math.abs(dx) > T){ decide(dx > 0 ? 'keep' : 'drop', card); }
+    else { card.style.transform = ''; keep.style.opacity = 0; drop.style.opacity = 0; }
+    dx = dy = 0;
+  };
+  card.addEventListener('pointerup', release);
+  card.addEventListener('pointercancel', release);
+}
+
+function flyOut(card, dir){
+  if(!card) return;
+  card.style.transition = 'transform .32s cubic-bezier(.22,.61,.36,1), opacity .32s';
+  card.style.transform = `translate(${dir * window.innerWidth * 1.2}px, 40px) rotate(${dir*22}deg)`;
+  card.style.opacity = '0';
+}
+
+async function decide(choice, cardEl){
+  if(S.busy) return;
+  const t = S.queue[S.idx];
+  if(!t) return;
+  S.busy = true;
+  flyOut(cardEl || $('#deck .card:last-child'), choice === 'keep' ? 1 : -1);
+
+  if(choice === 'drop'){
+    try{
+      await api('/me/tracks', {method:'DELETE', body: JSON.stringify({ids:[t.id]})});
+      S.dropped++; S.removedLog.push(t.artists + ' — ' + t.name);
+    }catch(e){ toast('Suppression refusée par Spotify.'); S.busy = false; return; }
+  } else if(choice === 'keep'){ S.kept++; }
+
+  S.history.push({track: t, choice});
+  S.idx++;
+  setTimeout(() => { S.busy = false; renderDeck(); }, 190);
+}
+
+async function undo(){
+  const last = S.history.pop();
+  if(!last) return;
+  S.busy = true;
+  if(last.choice === 'drop'){
+    try{
+      await api('/me/tracks', {method:'PUT', body: JSON.stringify({ids:[last.track.id]})});
+      S.dropped--; S.removedLog.pop();
+      toast('« ' + last.track.name +' » remis dans tes favoris.');
+    }catch(e){ toast('Impossible de remettre ce titre.'); }
+  } else if(last.choice === 'keep'){ S.kept--; }
+  S.idx = Math.max(0, S.idx - 1);
+  S.busy = false;
+  renderDeck();
+}
+
+function startSwiping(){
+  if(!S.audio){ S.audio = new Audio(); S.audio.preload = 'none'; }
+  show('#s-swipe');
+  renderDeck();
+}
+function finish(){
+  pausePlayback();
+  $('#t-keep').textContent = S.kept;
+  $('#t-drop').textContent = S.dropped;
+  show('#s-done');
+}
+
+/* ============================================================
+   Branchements
+   ============================================================ */
+$('#redirect-uri').textContent = REDIRECT;
+$('#vtag').textContent = 'version 4 · script actif';
+document.getElementById('errbar').onclick = function(){ this.style.display = 'none'; };
+$('#copy-uri').onclick = async () => {
+  try{ await navigator.clipboard.writeText(REDIRECT); toast('Adresse copiée.'); }
+  catch(e){ toast('Copie impossible, sélectionne le texte à la main.'); }
+};
+$('#cid').addEventListener('input', e => { S.clientId = e.target.value.trim(); });
+$('#go-auth').onclick = () => {
+  const v = $('#cid').value.trim();          // relu au moment du clic, pas avant
+  if(v.length < 20){ toast('Colle d\'abord ton Client ID (32 caractères).'); return; }
+  S.clientId = v;
+  login().catch(err => toast('Connexion impossible : ' + err.message, 5000));
+};
+
+document.querySelectorAll('[data-order]').forEach(b => {
+  b.onclick = () => {
+    const o = b.dataset.order;
+    let q = S.tracks.slice();
+    if(o === 'old') q.reverse();
+    if(o === 'shuffle') for(let i = q.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [q[i],q[j]] = [q[j],q[i]]; }
+    S.queue = q; S.idx = 0; S.history = [];
+    store.set('sw_queue', JSON.stringify(q.map(t => t.id)));
+    store.set('sw_idx','0');
+    show('#s-audio'); loadDevices();
+  };
+});
+$('#resume').onclick = () => {
+  const ids = JSON.parse(store.get('sw_queue') || '[]');
+  const map = new Map(S.tracks.map(t => [t.id, t]));
+  S.queue = ids.map(i => map.get(i)).filter(Boolean);
+  S.idx = Math.min(parseInt(store.get('sw_idx') || '0', 10), S.queue.length);
+  S.history = [];
+  show('#s-audio'); loadDevices();
+};
+$('#refresh-dev').onclick = loadDevices;
+$('#use-itunes').onclick = () => {
+  S.mode = 'itunes';
+  S.audio = new Audio(); S.audio.preload = 'none';
+  S.audio.play().catch(()=>{});   // débloque le son côté navigateur
+  startSwiping();
+};
+$('#btn-keep').onclick = () => decide('keep');
+$('#btn-drop').onclick = () => decide('drop');
+$('#btn-skip').onclick = () => { const c = $('#deck .card:last-child'); flyOut(c, 1); S.history.push({track:S.queue[S.idx], choice:'skip'}); S.idx++; setTimeout(renderDeck, 190); };
+$('#btn-undo').onclick = undo;
+$('#btn-forward').onclick = jumpForward;
+$('#btn-quit').onclick = finish;
+$('#again').onclick = () => { if(S.idx < S.queue.length){ show('#s-swipe'); renderDeck(); } else { show('#s-order'); } };
+$('#export').onclick = async () => {
+  if(!S.removedLog.length){ toast('Aucun titre retiré pour l\'instant.'); return; }
+  try{ await navigator.clipboard.writeText(S.removedLog.join('\n')); toast(S.removedLog.length + ' titres copiés.'); }
+  catch(e){ toast('Copie impossible.'); }
+};
+$('#logout').onclick = logout;
+
+async function probe(label, url, opts){
+  try{
+    const r = await fetch(url, opts);
+    return label + ' : HTTP ' + r.status + (r.status === 400 || r.status === 401 ? ' (joignable, normal)' : '');
+  }catch(err){
+    return label + ' : ECHEC — ' + err.message;
+  }
+}
+$('#diag').onclick = async () => {
+  const b = document.getElementById('errbar');
+  b.style.display = 'block';
+  b.textContent = 'Test en cours...';
+  const lines = [];
+  lines.push(await probe('accounts.spotify.com', 'https://accounts.spotify.com/api/token', {
+    method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:'grant_type=authorization_code&code=test&client_id=test'
+  }));
+  lines.push(await probe('api.spotify.com', 'https://api.spotify.com/v1/me', {
+    headers:{Authorization:'Bearer test'}
+  }));
+  lines.push(await probe('reseau general', 'https://api.github.com/', {}));
+  lines.push('origine : ' + location.origin);
+  lines.push('stockage : ' + (function(){ try{ localStorage.setItem('t','1'); localStorage.removeItem('t'); return 'ok'; }catch(e){ return 'BLOQUE'; } })());
+  b.textContent = lines.join('\n\n');
+};
+
+document.addEventListener('keydown', e => {
+  if(!$('#s-swipe').classList.contains('on')) return;
+  if(e.key === 'ArrowRight') decide('keep');
+  if(e.key === 'ArrowLeft') decide('drop');
+  if(e.key === 'ArrowDown') undo();
+});
+
+/* ---------- démarrage ---------- */
+(async function init(){
+  const params = new URLSearchParams(location.search);
+  const saved = store.get('sw_tok');
+  if(saved){ const d = JSON.parse(saved); S.token = d.t; S.refresh = d.r; S.expires = d.e; }
+  if(S.clientId){ $('#cid').value = S.clientId; }
+
+  if(params.get('error')){ toast('Connexion refusée : ' + params.get('error'), 5000); history.replaceState({}, '', REDIRECT); return; }
+  if(params.get('code')){
+    let stage = 'demarrage';
+    show('#s-load'); $('#load-title').textContent = 'Connexion à Spotify';
+    try{
+      stage = 'echange du jeton';
+      await exchange(params.get('code'));
+      history.replaceState({}, '', REDIRECT);
+      stage = 'lecture de la bibliotheque';
+      await loadLibrary();
+    }catch(e){
+      history.replaceState({}, '', REDIRECT);
+      const b = document.getElementById('errbar');
+      b.style.display = 'block';
+      b.textContent = 'Etape : ' + stage + '\n\n' + e.message
+        + (e.message === 'Failed to fetch'
+           ? '\n\nLa requete n\'est jamais partie : reseau coupe, VPN, bloqueur de pub ou navigateur restrictif. Utilise le bouton de test en bas de page.'
+           : '');
+      show('#s-setup');
+    }
+    return;
+  }
+  if(S.token || S.refresh){
+    try{ $('#load-title').textContent = 'Récupération de tes favoris'; await loadLibrary(); }
+    catch(e){ show('#s-setup'); }
+  }
+})();
+</script>
+</body>
+</html>
